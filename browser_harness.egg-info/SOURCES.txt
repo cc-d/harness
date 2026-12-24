@@ -1,0 +1,13 @@
+pyproject.toml
+browser_harness/__init__.py
+browser_harness/agent.py
+browser_harness/cli.py
+browser_harness/config.py
+browser_harness/dom_distiller.py
+browser_harness/schemas.py
+browser_harness.egg-info/PKG-INFO
+browser_harness.egg-info/SOURCES.txt
+browser_harness.egg-info/dependency_links.txt
+browser_harness.egg-info/entry_points.txt
+browser_harness.egg-info/requires.txt
+browser_harness.egg-info/top_level.txt

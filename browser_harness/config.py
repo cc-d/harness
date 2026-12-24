@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     # Kept for backwards compatibility / fallback launch if needed
     headless: bool = False
     browser_timeout_ms: int = 15000
-    max_steps: int = 15
-    max_dom_elements: int = 60
+    max_steps: int = 1337
+    max_dom_elements: int = 666
 
 
 settings = Settings()

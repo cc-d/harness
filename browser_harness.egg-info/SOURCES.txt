@@ -4,7 +4,12 @@ browser_harness/agent.py
 browser_harness/cli.py
 browser_harness/config.py
 browser_harness/dom_distiller.py
+browser_harness/events.py
+browser_harness/fallback.py
+browser_harness/img_prep.py
+browser_harness/input_driver.py
 browser_harness/schemas.py
+browser_harness/vision.py
 browser_harness.egg-info/PKG-INFO
 browser_harness.egg-info/SOURCES.txt
 browser_harness.egg-info/dependency_links.txt

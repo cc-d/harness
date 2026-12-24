@@ -9,3 +9,4 @@ Requires-Dist: playwright>=1.49.0
 Requires-Dist: pydantic>=2.9.0
 Requires-Dist: pydantic-settings>=2.6.0
 Requires-Dist: rich>=13.9.0
+Requires-Dist: pillow==13.0.0

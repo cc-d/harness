@@ -1,4 +1,5 @@
 import argparse
+import sys
 from playwright.sync_api import Page, sync_playwright
 from rich.console import Console
 
@@ -12,7 +13,6 @@ def _pick_page(context, reuse_existing_tab: bool) -> tuple[Page, bool]:
     """Return (page, created_by_harness)."""
     pages = [p for p in context.pages if not p.is_closed()]
     if reuse_existing_tab and pages:
-        # Prefer the last non-devtools tab if available
         for p in reversed(pages):
             if not p.url.startswith("devtools://"):
                 return p, False
@@ -20,11 +20,28 @@ def _pick_page(context, reuse_existing_tab: bool) -> tuple[Page, bool]:
     return context.new_page(), True
 
 
+def _resolve_goal(goal_parts: list[str]) -> str | None:
+    goal = " ".join(goal_parts).strip()
+    if goal:
+        return goal
+    if not sys.stdin.isatty():
+        return None
+    try:
+        return input("Goal> ").strip() or None
+    except (EOFError, KeyboardInterrupt):
+        console.print("\n[yellow]Cancelled.[/yellow]")
+        return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run browser-harness against an existing debug-enabled Chrome instance."
     )
-    parser.add_argument("goal", help="Natural language goal for the browser agent.")
+    parser.add_argument(
+        "goal",
+        nargs="*",
+        help="Natural language goal for the browser agent. Prompted interactively if omitted.",
+    )
     parser.add_argument(
         "--cdp-url",
         default=settings.cdp_url,
@@ -46,10 +63,26 @@ def main() -> None:
         default=settings.max_steps,
         help="Max agent steps.",
     )
+    parser.add_argument(
+        "--data-dir",
+        default=settings.data_dir,
+        help="Directory of .txt/.md files to include in prompt context.",
+    )
+    parser.add_argument(
+        "--max-data-chars",
+        type=int,
+        default=settings.max_data_chars,
+        help="Max total characters to load from --data-dir.",
+    )
     args = parser.parse_args()
 
+    goal = _resolve_goal(args.goal)
+    if not goal:
+        console.print("[bold red]Error:[/bold red] goal cannot be empty.")
+        raise SystemExit(2)
+
     reuse_existing_tab = not args.new_tab and settings.reuse_existing_tab
-    agent = BrowserAgent()
+    agent = BrowserAgent(data_dir=args.data_dir, max_data_chars=args.max_data_chars)
 
     with sync_playwright() as p:
         browser = p.chromium.connect_over_cdp(args.cdp_url)
@@ -60,7 +93,12 @@ def main() -> None:
         console.print(f"[bold cyan]CDP:[/bold cyan] {args.cdp_url}")
         console.print(f"[bold cyan]Tab URL:[/bold cyan] {page.url or '(blank)'}")
         console.print(f"[bold cyan]Model:[/bold cyan] {settings.ollama_model}")
-        console.print(f"[bold cyan]Goal:[/bold cyan] {args.goal}\n")
+        if agent.data_files:
+            console.print(
+                f"[bold cyan]Data:[/bold cyan] {len(agent.data_files)} file(s), "
+                f"{len(agent.data_context)} chars from {args.data_dir}"
+            )
+        console.print(f"[bold cyan]Goal:[/bold cyan] {goal}\n")
 
         if args.url:
             page.goto(args.url, wait_until="domcontentloaded")
@@ -69,7 +107,7 @@ def main() -> None:
 
         try:
             for step in range(1, args.max_steps + 1):
-                action = agent.decide(args.goal, page)
+                action = agent.decide(goal, page)
                 console.print(f"[bold yellow]Step {step}[/bold yellow] -> {action.model_dump_json()}")
 
                 result = agent.execute(page, action)
@@ -86,7 +124,6 @@ def main() -> None:
         finally:
             if created_page and not page.is_closed():
                 page.close()
-            # Detach CDP client without killing the user's Chrome process
             try:
                 browser.close()
             except Exception:
@@ -95,3 +132,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+

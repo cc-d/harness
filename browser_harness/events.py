@@ -47,6 +47,10 @@ class Tabs:
         self._note("switched to new tab")
 
     def _dialog(self, dialog) -> None:
+        if dialog.type == "beforeunload":
+            dialog.accept()
+            self._note("beforeunload dialog accepted")
+            return
         print(f"\n[{dialog.type}] {dialog.message}")
         if dialog.type == "alert":
             dialog.accept()
@@ -55,7 +59,7 @@ class Tabs:
             text = ask("Text to submit (blank cancels): ")
             dialog.accept(text) if text else dialog.dismiss()
             answer = "answered" if text else "cancelled"
-        else:  # confirm, beforeunload
+        else:  # confirm
             yes = ask("Accept? [y/N] ").lower() == "y"
             dialog.accept() if yes else dialog.dismiss()
             answer = "accepted" if yes else "cancelled"
@@ -78,6 +82,18 @@ class Tabs:
                 page.context.grant_permissions(names)
             except Exception as exc:
                 print(f"Could not grant permissions: {exc}")
+
+    def is_popup(self) -> bool:
+        return len(self.stack) > 1
+
+    def close_current(self) -> bool:
+        if len(self.stack) <= 1:
+            return False
+        tab = self.stack.pop()
+        if not tab.is_closed():
+            tab.close()
+        self._note("closed popup tab and returned to previous tab")
+        return True
 
     def drain(self) -> str:
         text, self.notes = "; ".join(self.notes), []

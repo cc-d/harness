@@ -8,7 +8,18 @@ class BrowserAction(BaseModel):
     thought: str = Field(
         description="Brief 1-sentence reasoning about the next step toward the goal."
     )
-    action: Literal["click", "type", "press", "goto", "scroll", "wait", "done", "fail"] = Field(
+    action: Literal[
+        "click",
+        "type",
+        "press",
+        "goto",
+        "scroll",
+        "back",
+        "close_tab",
+        "wait",
+        "done",
+        "fail",
+    ] = Field(
         description="The single action to execute."
     )
     element_id: Optional[int] = Field(
